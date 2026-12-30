@@ -1,0 +1,29 @@
+name: Search relevance check
+
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: "Search API base to score against"
+        required: true
+        default: "https://mapeak.com"
+
+jobs:
+  relevance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run relevance check
+        env:
+          ENDPOINT: ${{ inputs.endpoint }}
+        run: |
+          if ! printf '%s' "$ENDPOINT" | grep -Eq '^https?://[A-Za-z0-9._:/-]+$'; then
+            echo "::error::endpoint must be a plain http(s) URL, got: $ENDPOINT"; exit 1
+          fi
+          RELEVANCE_ENDPOINT="$ENDPOINT" cargo test --locked --test relevance -- --ignored --nocapture
+
